@@ -15,6 +15,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder /app/build ./build
 COPY --from=builder /app/scripts/serve.js ./scripts/serve.js
+COPY --from=builder /app/scripts/cache-control.js ./scripts/cache-control.js
 COPY --from=builder /app/scripts/relay.js ./scripts/relay.js
 COPY --from=builder /app/src/lib/sync/relay-protocol.js ./src/lib/sync/relay-protocol.js
 COPY --from=builder /app/src/lib/sync/room-access.js ./src/lib/sync/room-access.js
