@@ -154,9 +154,45 @@ describe('verified encrypted sync', () => {
 		await vi.advanceTimersByTimeAsync(6_001);
 		expect(provider.snapshot).toMatchObject({ phase: 'offline', checking: false, problem: null });
 		const seen: string[] = []; provider.onStatusChange((s) => seen.push(s.phase));
-		await vi.advanceTimersByTimeAsync(60_000);
+		await vi.advanceTimersByTimeAsync(90_000);
 		expect(Socket.instances.length).toBeGreaterThan(2);
 		expect(new Set(seen)).toEqual(new Set(['offline']));
+	});
+	it('says offline while a slow server wakes up, but keeps the connection instead of starting over', async () => {
+		vi.useFakeTimers(); provider = new EncryptedSyncProvider(doc, 'ws://test', secret);
+		await socketsOpened();
+		await vi.advanceTimersByTimeAsync(6_001);
+		expect(provider.snapshot).toMatchObject({ phase: 'offline', checking: false, problem: null });
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(Socket.instances).toHaveLength(1);
+		Socket.instances[0].open();
+		expect(provider.status).toBe('syncing');
+	});
+	it('does not let Try again or returning to the app cut off a server that is still waking up', async () => {
+		vi.useFakeTimers(); provider = new EncryptedSyncProvider(doc, 'ws://test', secret);
+		await socketsOpened();
+		await vi.advanceTimersByTimeAsync(6_001);
+		provider.retry();
+		document.dispatchEvent(new Event('visibilitychange'));
+		expect(Socket.instances).toHaveLength(1);
+		expect(Socket.instances[0].readyState).toBe(0);
+	});
+	it('keeps a connection that opened late past the point where an unopened one is given up', async () => {
+		vi.useFakeTimers(); provider = new EncryptedSyncProvider(doc, 'ws://test', secret);
+		await socketsOpened();
+		await vi.advanceTimersByTimeAsync(20_000);
+		Socket.instances[0].open();
+		await vi.advanceTimersByTimeAsync(10_100);
+		expect(Socket.instances).toHaveLength(1);
+		expect(Socket.instances[0].readyState).toBe(1);
+	});
+	it('gives up on a connection that never opens and tries again', async () => {
+		vi.useFakeTimers(); provider = new EncryptedSyncProvider(doc, 'ws://test', secret);
+		await socketsOpened();
+		await vi.advanceTimersByTimeAsync(30_001);
+		expect(Socket.instances[0].readyState).toBe(3);
+		await vi.advanceTimersByTimeAsync(1_300);
+		expect(Socket.instances).toHaveLength(2);
 	});
 	it('says offline when a connection is refused, not paused', async () => {
 		provider = new EncryptedSyncProvider(doc, 'ws://test', secret);

@@ -14,8 +14,10 @@ import { MAX_MESSAGE_BYTES, PACKET_MAGIC, PROTOCOL_VERSION, payloadHash } from '
 
 export type ConnectionStatus = SyncStatus['phase'];
 const TIMEOUT_MS = 12_000;
-/** A socket that hasn't opened by now means the server is out of reach: treat it as offline. */
-const OPEN_TIMEOUT_MS = 6_000;
+/** A socket that hasn't opened by now is shown as offline, but kept: a sleeping group can take longer to wake. */
+const OFFLINE_AFTER_MS = 6_000;
+/** Only a socket still unopened by now is abandoned for a fresh attempt. */
+const OPEN_GIVE_UP_MS = 30_000;
 /** A full room stays full until someone compacts it, and every attempt replays the whole history, so wait. */
 const ROOM_FULL_RETRY_MS = 5 * 60_000;
 /** History worth replacing with a single snapshot once this phone is up to date. */
@@ -31,6 +33,8 @@ export class EncryptedSyncProvider {
 	private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 	private deadline: ReturnType<typeof setTimeout> | null = null;
 	private openTimer: ReturnType<typeof setTimeout> | null = null;
+	/** when the current socket was created, until it opens or closes */
+	private connectingSince: number | null = null;
 	private heartbeat: ReturnType<typeof setInterval> | null = null;
 	private pullTimer: ReturnType<typeof setTimeout> | null = null;
 	private reconnectDelay = 1000;
@@ -112,7 +116,7 @@ export class EncryptedSyncProvider {
 		// no access means startup failed or hasn't finished; neither can be retried from here
 		if (this.destroyed || this.denied || !access) return;
 		if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-			this.setState({ phase: 'offline', checking: false, problem: null, unverifiedSince: this.state.unverifiedSince ?? Date.now() });
+			this.showOffline();
 			return;
 		}
 		this.holdUntil = 0;
@@ -132,12 +136,18 @@ export class EncryptedSyncProvider {
 		try { ws = new WebSocket(`${this.url}/${access.relayRoomId}`, [`${PROOF_PREFIX}${access.proof}`]); }
 		catch { this.unreachable(); return; }
 		this.ws = ws;
+		this.connectingSince = Date.now();
 		ws.binaryType = 'arraybuffer';
 		let opened = false;
-		this.openTimer = setTimeout(() => { if (this.isCurrent(ws) && !opened) this.unreachable(); }, OPEN_TIMEOUT_MS);
+		this.openTimer = setTimeout(() => {
+			if (!this.isCurrent(ws) || opened) return;
+			this.showOffline();
+			this.openTimer = setTimeout(() => { if (this.isCurrent(ws) && !opened) this.unreachable(); }, OPEN_GIVE_UP_MS - OFFLINE_AFTER_MS);
+		}, OFFLINE_AFTER_MS);
 		ws.onopen = () => {
 			if (!this.isCurrent(ws)) return;
 			opened = true;
+			this.connectingSince = null;
 			if (this.openTimer) clearTimeout(this.openTimer);
 			this.openTimer = null;
 			this.setState({ phase: 'syncing', checking: true, problem: null });
@@ -183,8 +193,12 @@ export class EncryptedSyncProvider {
 	private unreachable(): void {
 		if (this.destroyed) return;
 		this.closeSocket();
-		this.setState({ phase: 'offline', checking: false, problem: null, unverifiedSince: this.state.unverifiedSince ?? Date.now() });
+		this.showOffline();
 		this.scheduleReconnect();
+	}
+
+	private showOffline(): void {
+		this.setState({ phase: 'offline', checking: false, problem: null, unverifiedSince: this.state.unverifiedSince ?? Date.now() });
 	}
 
 	/** A transient inconsistency (a dropped socket, a gap in revision numbers) is fixed by a
@@ -374,6 +388,7 @@ export class EncryptedSyncProvider {
 	private closeSocket(): void {
 		const ws = this.ws;
 		this.ws = null;
+		this.connectingSince = null;
 		this.clearTimers();
 		try { ws?.close(); } catch { /* Already closed. */ }
 	}
@@ -408,7 +423,7 @@ export class EncryptedSyncProvider {
 	}
 
 	retry = (): void => {
-		if (this.destroyed) return;
+		if (this.destroyed || this.isWaitingToOpen()) return;
 		if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
 		this.reconnectTimer = null;
 		// an explicit tap overrides a full group's wait, even if connect() bails out offline
@@ -416,6 +431,10 @@ export class EncryptedSyncProvider {
 		this.closeSocket();
 		this.connect();
 	};
+	/** Starting over would throw away a server that is still waking up. */
+	private isWaitingToOpen(): boolean {
+		return this.connectingSince !== null && navigator.onLine !== false && Date.now() - this.connectingSince < OPEN_GIVE_UP_MS;
+	}
 	/** Network and foreground events. A held group keeps its scheduled retry instead of replaying now. */
 	private reconnectUnlessHeld = (): void => {
 		if (Date.now() < this.holdUntil) this.scheduleReconnect();
