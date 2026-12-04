@@ -1,7 +1,7 @@
 import type { ProjectColor } from './types';
 
 export const PROJECT_COLOR_VALUES: Record<ProjectColor, string> = {
-	lime: '#c4ff4f',
+	lime: '#c2ff3b',
 	cyan: '#5eead4',
 	violet: '#b29cff',
 	amber: '#ffc457',
@@ -18,7 +18,7 @@ export function tileBackground(color: ProjectColor): string {
 /** Member avatar palette. Wider than the project set so groups of a dozen still get
  *  distinct colours, which is what lets two same-initial names stay apart at a glance. */
 export const MEMBER_COLOR_VALUES: Record<string, string> = {
-	lime: '#c4ff4f',
+	lime: '#c2ff3b',
 	cyan: '#5eead4',
 	violet: '#b29cff',
 	amber: '#ffc457',

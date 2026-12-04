@@ -46,7 +46,7 @@
 	<Figure
 		src="/landing/join.webp"
 		width={780}
-		height={998}
+		height={1036}
 		alt="Joining Weekend in Lisbon: Alice, Bob and Charlie are listed under Who are you?"
 		caption="Joining a group: open the link, pick your name."
 	/>
@@ -66,7 +66,7 @@
 	<Figure
 		src="/landing/currency.webp"
 		width={780}
-		height={610}
+		height={660}
 		alt="A $45 expense where the bank charged €42.10, 1.7% more than the market rate of 0.92"
 		caption="A $45 expense, with the €42.10 the bank actually charged."
 	/>

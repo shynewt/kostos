@@ -50,7 +50,7 @@
 	<Figure
 		src="/landing/join.webp"
 		width={780}
-		height={998}
+		height={1036}
 		alt="Joining Weekend in Lisbon: Alice, Bob and Charlie are listed under Who are you?"
 		caption="The same link works on any phone or laptop."
 	/>

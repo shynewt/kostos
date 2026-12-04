@@ -13,12 +13,12 @@
 	// dark-default accent hexes, mirrored from tokens.css so each swatch shows its
 	// own colour regardless of the active palette
 	const palettes: { value: Palette; color: string }[] = [
-		{ value: 'lime', color: '#c4ff4f' },
+		{ value: 'lime', color: '#c2ff3b' },
 		{ value: 'cyan', color: '#5eead4' },
 		{ value: 'violet', color: '#b29cff' },
 		{ value: 'amber', color: '#ffc457' },
 		{ value: 'coral', color: '#ff8a6b' },
-		{ value: 'blue', color: '#7eb0ff' }
+		{ value: 'blue', color: '#8aa6ff' }
 	];
 
 	let theme = $state<Theme>(getTheme());

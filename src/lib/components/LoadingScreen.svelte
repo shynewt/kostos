@@ -1,5 +1,5 @@
 <script lang="ts">
-	import LogoBrush from './LogoBrush.svelte';
+	import Logo from './Logo.svelte';
 
 	type Props = {
 		label?: string;
@@ -10,7 +10,7 @@
 </script>
 
 <div class="screen loading-screen">
-	<div class="loading-mark" aria-hidden="true"><LogoBrush size={38} /></div>
+	<div class="loading-mark"><Logo size={64} /></div>
 	{#if label}<p class="dim mono loading-label">{label}</p>{/if}
 	{#if hint}<p class="dim loading-hint">{hint}</p>{/if}
 </div>
@@ -22,16 +22,6 @@
 		text-align: center;
 		gap: 14px;
 		padding: 24px;
-	}
-
-	.loading-mark {
-		display: grid;
-		place-items: center;
-		width: 64px;
-		height: 64px;
-		border-radius: 18px;
-		background: var(--accent);
-		color: var(--accent-ink);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

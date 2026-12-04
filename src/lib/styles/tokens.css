@@ -5,6 +5,12 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-display: "Instrument Serif", "Inter", serif;
 
+  /* the logo's colours, the same in every theme */
+  --brand-periwinkle: #8aa6ff;
+  --brand-lime: #c2ff3b;
+  --brand-black: #000000;
+  --brand-paper: #fbf7ee;
+
   /* palette (default: lime on near-black) */
   --bg: #0a0c0a;
   --bg-2: #0f1210;
@@ -16,10 +22,10 @@
   --ink-3: #5e635a;
   --line: #1f231f;
   --line-2: #2a2f2a;
-  --accent: #c4ff4f;
+  --accent: #c2ff3b;
   --accent-ink: #0a0c0a;
   --owe: #ff7a59;
-  --owed: #c4ff4f;
+  --owed: #c2ff3b;
   --warn: #ffd166;
   --info: #88c0ff;
   --shadow-strong: 0 30px 80px -20px rgba(0, 0, 0, 0.7), 0 2px 0 rgba(255, 255, 255, 0.04) inset;
@@ -45,9 +51,9 @@
 }
 
 [data-theme="light"] {
-  --bg: #eeede6;
+  --bg: var(--brand-paper);
   --bg-2: #ffffff;
-  --canvas-bg: #dedcd3;
+  --canvas-bg: #ebe5d6;
   --ink: #14171a;
   --ink-2: #4a514d;
   --ink-3: #767c73;
@@ -60,12 +66,12 @@
 }
 
 /* Palette presets (dark default) */
-[data-palette="lime"]   { --accent: #c4ff4f; --accent-ink: #0a0c0a; }
+[data-palette="lime"]   { --accent: #c2ff3b; --accent-ink: #0a0c0a; }
 [data-palette="cyan"]   { --accent: #5eead4; --accent-ink: #04201c; }
 [data-palette="violet"] { --accent: #b29cff; --accent-ink: #0c0820; }
 [data-palette="amber"]  { --accent: #ffc457; --accent-ink: #1a1100; }
 [data-palette="coral"]  { --accent: #ff8a6b; --accent-ink: #1a0606; }
-[data-palette="blue"]   { --accent: #7eb0ff; --accent-ink: #06122a; }
+[data-palette="blue"]   { --accent: var(--brand-periwinkle); --accent-ink: #06122a; }
 
 /* Light-theme palette overrides: darker tones so the accent stays readable
    both as text/border on white and as a filled chip with light ink on top. */
@@ -74,4 +80,4 @@
 [data-theme="light"][data-palette="violet"] { --accent: #5a3fd1; --accent-ink: #ffffff; }
 [data-theme="light"][data-palette="amber"]  { --accent: #a06a08; --accent-ink: #ffffff; }
 [data-theme="light"][data-palette="coral"]  { --accent: #c34a26; --accent-ink: #ffffff; }
-[data-theme="light"][data-palette="blue"]   { --accent: #245fc4; --accent-ink: #ffffff; }
+[data-theme="light"][data-palette="blue"]   { --accent: #3d55c4; --accent-ink: #ffffff; }
