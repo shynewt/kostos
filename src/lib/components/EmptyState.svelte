@@ -1,14 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import EmptyCard from './EmptyCard.svelte';
-	import LogoBrush from './LogoBrush.svelte';
+	import Logo from './Logo.svelte';
 
 	let { children }: { children: Snippet } = $props();
 </script>
 
 <!-- "nothing here yet" screens; errors and dead ends use a plain EmptyCard -->
 <EmptyCard>
-	<span class="mark"><LogoBrush size={40} /></span>
+	<span class="mark"><Logo size={44} variant="line" /></span>
 	{@render children()}
 </EmptyCard>
 

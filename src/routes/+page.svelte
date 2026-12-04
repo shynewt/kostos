@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ShareMeta from '$lib/components/ShareMeta.svelte';
-	import LogoMark from '$lib/components/LogoMark.svelte';
+	import Logo from '$lib/components/Logo.svelte';
+	import Wordmark from '$lib/components/Wordmark.svelte';
 	import MarketingLanding from '$lib/components/landing/MarketingLanding.svelte';
 	import IosInstallHint from '$lib/components/IosInstallHint.svelte';
 	import { FAQS } from '$lib/components/landing/content';
@@ -138,10 +139,8 @@
 
 		{#if hasProjects}
 			<header class="col brand">
-				<div class="brand-mark" role="img" aria-label="Kostos logo">
-					<LogoMark size={52} strokeWidth={2.7} />
-				</div>
-				<h1 class="wordmark brand-name">kostos</h1>
+				<div class="brand-mark"><Logo size={84} /></div>
+				<h1 class="brand-name"><Wordmark height={30} /></h1>
 			</header>
 			<section class="projects-section">
 				<div class="section-head">
@@ -238,23 +237,16 @@
 	}
 
 	.brand-mark {
-		width: 84px;
-		height: 84px;
-		border-radius: 26px;
-		background: var(--accent);
-		color: var(--accent-ink);
-		display: grid;
-		place-items: center;
+		border-radius: 22%;
 		box-shadow:
-			0 0 90px -12px color-mix(in oklab, var(--accent) 60%, transparent),
-			0 18px 44px -16px color-mix(in oklab, var(--accent) 55%, transparent);
+			0 0 90px -12px color-mix(in oklab, var(--brand-periwinkle) 60%, transparent),
+			0 18px 44px -16px color-mix(in oklab, var(--brand-periwinkle) 55%, transparent);
 	}
 
 
 
 	.brand-name {
 		margin: 22px 0 0;
-		font-size: 38px;
 	}
 
 	.projects-section {

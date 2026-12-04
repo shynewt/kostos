@@ -12,12 +12,13 @@ async function fontFace(family, weight, file) {
 }
 
 const icon = await readFile(root('static/icon.svg'), 'utf8');
+const wordmark = (await readFile(root('docs/brand/kostos-wordmark-white.svg'), 'utf8')).replace(/<\?xml[^>]*>/, '');
 
 const cards = [
 	{
 		file: 'static/og-image.png',
 		eyebrow: 'Group expense splitter',
-		headline: 'kostos',
+		headline: wordmark,
 		headlineSize: 150,
 		headlineClass: 'wordmark',
 		body: 'Split bills with friends. No accounts, end-to-end encrypted, works offline.'
@@ -37,14 +38,14 @@ function page(card, fonts) {
 		* { margin: 0; box-sizing: border-box; }
 		body {
 			width: 1200px; height: 630px; padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between;
-			background: radial-gradient(900px 520px at 88% 0%, #c4ff4f2e, transparent 70%), #0a0c0a; color: #ededed;
+			background: radial-gradient(900px 520px at 88% 0%, #c2ff3b2e, transparent 70%), #0a0c0a; color: #ededed;
 			font-family: 'Inter'; overflow: hidden;
 		}
 		.top { display: flex; align-items: center; gap: 22px; }
-		.top svg { width: 84px; height: 84px; }
-		.eyebrow { font-family: 'JetBrains Mono'; font-weight: 500; font-size: 26px; letter-spacing: 0.14em; text-transform: uppercase; color: #c4ff4f; }
+		.top svg { width: 84px; height: 84px; border-radius: 22%; }
+		.eyebrow { font-family: 'JetBrains Mono'; font-weight: 500; font-size: 26px; letter-spacing: 0.14em; text-transform: uppercase; color: #c2ff3b; }
 		h1 { font-family: 'Instrument Serif'; font-weight: 400; font-size: ${card.headlineSize}px; line-height: 0.95; letter-spacing: -0.02em; }
-		h1.wordmark { font-family: 'Inter'; font-weight: 700; letter-spacing: -0.045em; }
+		h1.wordmark svg { display: block; width: auto; height: 112px; }
 		p { margin-top: 26px; max-width: 900px; font-size: 38px; line-height: 1.3; color: #a0a59c; }
 		.site { font-family: 'JetBrains Mono'; font-weight: 500; font-size: 26px; color: #a0a59c; letter-spacing: 0.06em; }
 	</style></head><body>
@@ -57,7 +58,6 @@ function page(card, fonts) {
 const fonts = (await Promise.all([
 	fontFace('Instrument Serif', 400, 'instrument-serif/files/instrument-serif-latin-400-normal.woff2'),
 	fontFace('Inter', 400, 'inter/files/inter-latin-400-normal.woff2'),
-	fontFace('Inter', 700, 'inter/files/inter-latin-700-normal.woff2'),
 	fontFace('JetBrains Mono', 500, 'jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2')
 ])).join('\n');
 
