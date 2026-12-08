@@ -103,7 +103,7 @@
 				lastActiveAt: Date.now()
 			});
 			setCurrentMember(roomId, memberId);
-			await goto(`/p/${roomId}`);
+			await goto(`/p/${roomId}`, { replaceState: true });
 		} catch (error) {
 			joinError = error instanceof Error ? error.message : 'Could not save the group on this device';
 		} finally { joining = false; }

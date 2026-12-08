@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { afterNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { leaveScreen } from '$lib/leave-screen';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import FormError from '$lib/components/FormError.svelte';
 	import MemberPicker from '$lib/components/MemberPicker.svelte';
@@ -31,11 +32,9 @@
 	let rateInputs = $state<Record<string, string>>({});
 	let fetchingRate = $state<string | null>(null);
 
-	let arrivedByLink = false;
-	afterNavigate(({ type }) => { arrivedByLink = type !== 'enter'; });
+	const leave = leaveScreen();
 	function cancel() {
-		if (arrivedByLink) history.back();
-		else goto('/');
+		leave('/');
 	}
 
 	const currencies = $derived(file ? [...balancesByCurrency(file).keys()] : []);
@@ -131,7 +130,7 @@
 				currencySymbol: currencySymbolFor(baseCurrency)
 			});
 			const roomId = await createGroup({ project, members: conversion.members, expenses: conversion.expenses }, youMemberId);
-			await goto(`/p/${roomId}`);
+			await goto(`/p/${roomId}`, { replaceState: true });
 		} catch (error) {
 			createError = error instanceof Error ? error.message : 'Could not save the group on this device';
 		} finally { creating = false; }

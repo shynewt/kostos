@@ -12,6 +12,7 @@
 	import { isIncome } from '$lib/income';
 	import { formatAmount, formatSigned } from '$lib/money';
 	import { REPEAT_LABELS, repeatSummary, todayDay } from '$lib/recurring';
+	import { leaveScreen } from '$lib/leave-screen';
 	import { getCurrentMember } from '$lib/storage';
 	import { removeExpense, restoreExpense, type RoomHandle } from '$lib/sync/doc';
 	import { stopRule } from '$lib/sync/recurring';
@@ -116,6 +117,8 @@
 	// kept outside `expense` so a retry after a failed save can still offer undo
 	let deletedExpense: Expense | null = null;
 
+	const leave = leaveScreen();
+
 	async function onDelete() {
 		if (deleting || (!expense && !deleteError)) return;
 		deleting = true;
@@ -127,7 +130,7 @@
 			}
 			await handle.persistence?.flush();
 			if (deletedExpense) offerUndo(handle, deletedExpense);
-			await goto(`/p/${roomId}/expenses`);
+			await leave(`/p/${roomId}/expenses`);
 		} catch { deleteError = true; }
 		finally { deleting = false; }
 	}
