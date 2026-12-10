@@ -3,8 +3,10 @@
 	import EmojiListEditor from '$lib/components/EmojiListEditor.svelte';
 	import type { EditorItem } from '$lib/components/EmojiListEditor.svelte';
 	import ScreenAppBar from '$lib/components/ScreenAppBar.svelte';
+	import SettingsGroup from '$lib/components/SettingsGroup.svelte';
+	import SettingsRow from '$lib/components/SettingsRow.svelte';
 	import TabBar from '$lib/components/TabBar.svelte';
-	import { addCategory, generateId, removeCategory, updateCategory } from '$lib/sync/doc';
+	import { addCategory, generateId, removeCategory, updateCategory, updateProject } from '$lib/sync/doc';
 	import { useRoom } from '$lib/sync/useRoom.svelte';
 
 	const roomId = $derived(page.params.roomId ?? '');
@@ -47,6 +49,29 @@
 					{onAdd}
 				/>
 			</div>
+
+			<SettingsGroup
+				heading="Fill in the category"
+				footnoteId="category-guess-note"
+				footnote="Typing “Lunch” picks the category this group used for lunch before. Without one, common words like “taxi” or “supermercado” suggest a category, in several languages. You can always change it. These settings apply to everyone in the group."
+			>
+				<SettingsRow
+					title="From past expenses"
+					describedBy="category-guess-note"
+					checked={project.guessCategoryFromHistory !== false}
+					ontoggle={(on) => updateProject(handle, { guessCategoryFromHistory: on })}
+				>
+					{#snippet icon()}<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" /><path d="M3 3v5h5M12 7v5l3 2" />{/snippet}
+				</SettingsRow>
+				<SettingsRow
+					title="From common words"
+					describedBy="category-guess-note"
+					checked={project.guessCategoryFromWords !== false}
+					ontoggle={(on) => updateProject(handle, { guessCategoryFromWords: on })}
+				>
+					{#snippet icon()}<path d="M4 7V5h16v2M9 19h6M12 5v14" />{/snippet}
+				</SettingsRow>
+			</SettingsGroup>
 		{/if}
 	</div>
 	<TabBar {roomId} active="group" />

@@ -35,6 +35,7 @@
 	import { defaultSplitSeed } from '$lib/split-default';
 	import { suggestTripIdForDate } from '$lib/trips';
 	import { buildCategoryModel, guessCategory } from '$lib/category-guess';
+	import { guessCategoryFromWords } from '$lib/category-words/guess';
 	import type {
 		Category,
 		Expense,
@@ -194,22 +195,28 @@
 	const categoryIsGuessed = $derived(
 		!categoryTouched && categoryId !== undefined && categoryId === guessedCategoryId
 	);
-	const selectedCategory = $derived(project.categories.find((c) => c.id === categoryId));
 	let openDetailPanel = $state<DetailPanel | null>(untrack(() => openDetail) ?? null);
 
 	$effect(() => {
 		// Guess the category from the description, debounced so it lands once typing settles
-		// rather than flickering per keystroke. We never fight a manual choice. On edits we
+		// rather than flickering per keystroke. The group's own habits come first; the built-in
+		// word lists cover what it hasn't used yet. We never fight a manual choice. On edits we
 		// leave an existing category alone and only guess once the description changes, so
 		// an untouched save stays a no-op.
 		const text = title;
 		const model = categoryModel;
 		const valid = categoryIds;
+		const categories = project.categories;
+		const fromHistory = project.guessCategoryFromHistory !== false;
+		const fromWords = project.guessCategoryFromWords !== false;
 		if (untrack(() => categoryTouched)) return;
 		if (mode === 'edit' && (seed?.categoryId !== undefined || text === (seed?.description ?? '')))
 			return;
 		const timer = setTimeout(() => {
-			const guess = guessCategory(model, text, valid) ?? undefined;
+			const guess =
+				(fromHistory ? guessCategory(model, text, valid) : null) ??
+				(fromWords ? guessCategoryFromWords(text, categories) : null) ??
+				undefined;
 			untrack(() => {
 				// only move the selection if it's empty or still showing our last guess
 				if (categoryId === undefined || categoryId === guessedCategoryId) {
@@ -745,22 +752,15 @@
 					/>
 					<button
 						type="button"
-						class="category-btn"
-						class:is-set={!!selectedCategory}
-						class:is-open={openDetailPanel === 'category'}
-						aria-label={selectedCategory
-							? `Category: ${selectedCategory.name}${categoryIsGuessed ? ', guessed from the description' : ''}`
-							: 'Choose a category'}
+						class="note-btn"
+						class:is-set={notes.trim() !== ''}
+						class:is-open={openDetailPanel === 'note'}
+						aria-label={notes.trim() ? `Note: ${notes.trim()}` : 'Add a note'}
 						aria-haspopup="dialog"
-						title={selectedCategory?.name ?? 'Category'}
-						onclick={() => (openDetailPanel = openDetailPanel === 'category' ? null : 'category')}
+						title="Note"
+						onclick={() => (openDetailPanel = openDetailPanel === 'note' ? null : 'note')}
 					>
-						{#if selectedCategory}
-							<span class="category-emoji" aria-hidden="true">{selectedCategory.emoji}</span>
-							{#if categoryIsGuessed}<span class="category-guessed-dot" aria-hidden="true"></span>{/if}
-						{:else}
-							<svg class="category-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle cx="8" cy="8" r="1.5" /></svg>
-						{/if}
+						<svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" /></svg>
 					</button>
 				</div>
 			</div>
@@ -768,6 +768,7 @@
 			<ExpenseDetails
 				categories={project.categories}
 				{categoryId}
+				{categoryIsGuessed}
 				onSelectCategory={(id) => {
 					categoryId = id;
 					categoryTouched = true;
@@ -1098,7 +1099,7 @@
 		padding: 16px 64px 16px 16px;
 	}
 
-	.category-btn {
+	.note-btn {
 		position: absolute;
 		top: 50%;
 		right: 8px;
@@ -1117,41 +1118,37 @@
 		transition: border-color 0.12s ease;
 	}
 
-	.category-btn.is-set {
+	.note-btn.is-set {
 		border-style: solid;
 		border-color: var(--line);
 		background: var(--bg);
+		color: var(--accent);
 	}
 
-	.category-btn.is-open {
+	.note-btn.is-open {
 		border-style: solid;
 		border-color: var(--accent);
 	}
 
 	@media (hover: hover) {
-		.category-btn:hover {
+		.note-btn:hover {
 			border-style: solid;
 			border-color: var(--accent);
 		}
 	}
 
-	.category-btn:focus-visible {
+	.note-btn:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
 
-	.category-emoji {
-		font-size: 20px;
-		line-height: 1;
-	}
-
-	.category-icon {
+	.note-icon {
 		width: 20px;
 		height: 20px;
 	}
 
 	/* same "still to add" plus as the empty slots in the details bar */
-	.category-btn:not(.is-set)::after {
+	.note-btn:not(.is-set)::after {
 		content: '+';
 		position: absolute;
 		left: calc(50% + 9px);
@@ -1160,17 +1157,6 @@
 		font-weight: 700;
 		line-height: 1;
 		color: var(--accent);
-	}
-
-	/* the category was picked from the description; it goes away once someone chooses one */
-	.category-guessed-dot {
-		position: absolute;
-		top: 5px;
-		right: 5px;
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: var(--accent);
 	}
 
 	.title-input::placeholder {
