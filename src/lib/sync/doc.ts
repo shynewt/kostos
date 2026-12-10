@@ -161,6 +161,8 @@ export function readProject(handle: RoomHandle): Project | null {
 		// default on for projects created before the flag existed
 		autoFetchRates: (p.get('autoFetchRates') as boolean | undefined) ?? true,
 		paymentMethodsEnabled: (p.get('paymentMethodsEnabled') as boolean | undefined) ?? true,
+		guessCategoryFromHistory: (p.get('guessCategoryFromHistory') as boolean | undefined) ?? true,
+		guessCategoryFromWords: (p.get('guessCategoryFromWords') as boolean | undefined) ?? true,
 		categories,
 		paymentMethods,
 		trips,
@@ -196,6 +198,12 @@ export function initProject(handle: RoomHandle, project: Project, members: Membe
 		}
 		if (project.paymentMethodsEnabled !== undefined) {
 			handle.project.set('paymentMethodsEnabled', project.paymentMethodsEnabled);
+		}
+		if (project.guessCategoryFromHistory !== undefined) {
+			handle.project.set('guessCategoryFromHistory', project.guessCategoryFromHistory);
+		}
+		if (project.guessCategoryFromWords !== undefined) {
+			handle.project.set('guessCategoryFromWords', project.guessCategoryFromWords);
 		}
 		handle.project.set('createdAt', project.createdAt);
 		handle.project.set('categories', yArrayOf(project.categories, categoryMap));
@@ -338,6 +346,8 @@ export function updateProject(
 			| 'splitDefault'
 			| 'autoFetchRates'
 			| 'paymentMethodsEnabled'
+			| 'guessCategoryFromHistory'
+			| 'guessCategoryFromWords'
 		>
 	>
 ): void {

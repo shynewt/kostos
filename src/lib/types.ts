@@ -73,6 +73,10 @@ export type Project = {
 	autoFetchRates?: boolean;
 	/** Show the payment method field on expenses. Default true; some groups never track it. */
 	paymentMethodsEnabled?: boolean;
+	/** Fill in a new expense's category the way the group filed similar descriptions before. Default true. */
+	guessCategoryFromHistory?: boolean;
+	/** Fill it in from the built-in word lists when the group's own history has no answer. Default true. */
+	guessCategoryFromWords?: boolean;
 	categories: Category[];
 	paymentMethods: PaymentMethodItem[];
 	trips: Trip[];

@@ -37,6 +37,8 @@ export type ProjectArchive = {
 		splitDefault?: SplitDefault;
 		autoFetchRates?: boolean;
 		paymentMethodsEnabled?: boolean;
+		guessCategoryFromHistory?: boolean;
+		guessCategoryFromWords?: boolean;
 		categories: Category[];
 		paymentMethods: PaymentMethodItem[];
 		trips: Trip[];
@@ -72,6 +74,8 @@ export function serializeProject(
 			splitDefault: project.splitDefault,
 			autoFetchRates: project.autoFetchRates,
 			paymentMethodsEnabled: project.paymentMethodsEnabled,
+			guessCategoryFromHistory: project.guessCategoryFromHistory,
+			guessCategoryFromWords: project.guessCategoryFromWords,
 			categories: project.categories,
 			paymentMethods: project.paymentMethods,
 			trips: project.trips ?? [],

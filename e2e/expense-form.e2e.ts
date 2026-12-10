@@ -355,3 +355,38 @@ describe('leaving the add form', () => {
 		await expect.poll(() => page.locator('.page-sheet').count()).toBe(0);
 	});
 });
+
+describe('category and note', () => {
+	const categoryChip = () => page.getByRole('button', { name: /^(Category: |Choose a category)/ });
+
+	it('guesses a category from a common word, shown in the details row', async () => {
+		await openAddForm();
+		await page.getByLabel('What for?', { exact: true }).fill('Kino');
+		await expect.poll(() => categoryChip().getAttribute('aria-label')).toBe('Category: Activities, guessed from the description');
+		expect(await categoryChip().innerText()).toContain('Activities');
+
+		await categoryChip().click();
+		await page.getByRole('dialog', { name: 'Category' }).getByRole('button', { name: /Activities/ }).click();
+		await expect.poll(() => categoryChip().getAttribute('aria-label')).toBe('Category: Activities');
+	});
+
+	it('leaves the category empty when guessing from common words is off', async () => {
+		await page.goto(`${BASE}/p/DEMO/settings/categories`);
+		await page.getByRole('switch', { name: 'From common words' }).click();
+		await expect.poll(() => page.getByRole('switch', { name: 'From common words' }).getAttribute('aria-checked')).toBe('false');
+
+		await page.getByRole('link', { name: 'Add expense' }).click();
+		await amountInput().waitFor();
+		await page.getByLabel('What for?', { exact: true }).fill('Kino');
+		await page.waitForTimeout(600);
+		expect(await categoryChip().getAttribute('aria-label')).toBe('Choose a category');
+	});
+
+	it('adds a note from the button beside the description', async () => {
+		await openAddForm();
+		await page.getByRole('button', { name: 'Add a note' }).click();
+		await page.getByRole('dialog', { name: 'Note' }).getByRole('textbox').fill('Paid at the door');
+		await page.getByRole('button', { name: 'Done' }).click();
+		await expect.poll(() => page.getByRole('button', { name: 'Note: Paid at the door' }).count()).toBe(1);
+	});
+});

@@ -189,6 +189,10 @@ That opens `http://localhost:5173/`. The dev server proxies `/sync/*` to `ws://l
 | `npm run cf:deploy` | Build + deploy to Cloudflare Workers. |
 | `npm run screenshots` | Regenerate the README screenshots via Playwright (a server must be running; defaults to `:5173`). |
 
+### Adding your language to category guessing
+
+Kostos picks a category from common words in English, Spanish, Catalan, French, Italian, German and Portuguese. Adding a language is one file of words and needs no other code; see [`src/lib/category-words/README.md`](src/lib/category-words/README.md).
+
 ## License
 
 AGPL-3.0-only, see [LICENSE](LICENSE). If you run a modified version as a network service, you have to make its source available to its users.
