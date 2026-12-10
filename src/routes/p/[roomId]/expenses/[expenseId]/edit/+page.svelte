@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ExpenseForm from '$lib/components/ExpenseForm.svelte';
 	import LoadingScreen from '$lib/components/LoadingScreen.svelte';
+	import { leaveScreen } from '$lib/leave-screen';
 	import { getCurrentMember } from '$lib/storage';
 	import {
 		addCategory,
@@ -38,18 +38,18 @@
 		}
 	});
 
+	const leave = leaveScreen();
 	const currentMemberId = $derived.by(() => getCurrentMember(roomId));
 	const rule = $derived(initial?.recurrenceId ? room.activeRulesById.get(initial.recurrenceId) : undefined);
 
 	async function onSave(expense: Expense, repeat: RepeatFrequency | null) {
 		handle.doc.transact(() => updateExpense(handle, saveRepeat(handle, expense, repeat, todayDay()), initialVersions));
 		await handle.persistence?.flush();
-		// replace so back from the detail doesn't land on the edit form again
-		await goto(`/p/${roomId}/expenses/${expense.id}`, { replaceState: true });
+		await leave(`/p/${roomId}/expenses/${expense.id}`);
 	}
 
 	function onCancel() {
-		goto(`/p/${roomId}/expenses/${expenseId}`, { replaceState: true });
+		leave(`/p/${roomId}/expenses/${expenseId}`);
 	}
 </script>
 

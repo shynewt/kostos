@@ -8,12 +8,14 @@
 	import FormError from '$lib/components/FormError.svelte';
 	import { CURRENCY_PRESETS, type CurrencyPreset } from '$lib/currencies';
 	import { createGroup, newGroupProject } from '$lib/io/createGroup';
+	import { leaveScreen } from '$lib/leave-screen';
 	import { generateId } from '$lib/sync/doc';
 	import type { Member, ProjectColor } from '$lib/types';
 
 	type DraftMember = { id: string; name: string };
 
 	const creatorId = generateId();
+	const leave = leaveScreen();
 
 	let emoji = $state('🏠');
 	let color = $state<ProjectColor>('lime');
@@ -103,7 +105,7 @@
 			});
 
 			const roomId = await createGroup({ project, members: [creator, ...otherMembers], expenses: [] }, creator.id);
-			await goto(`/p/${roomId}`);
+			await goto(`/p/${roomId}`, { replaceState: true });
 		} catch (error) {
 			createError = error instanceof Error ? error.message : 'Could not save the group on this device';
 		} finally { submitting = false; }
@@ -117,7 +119,7 @@
 <div class="screen" data-page="new">
 	<header class="app-bar">
 		<div class="row gap-8" style="flex: 1;">
-			<button class="icon-btn" aria-label="Cancel" onclick={() => goto('/')}>
+			<button class="icon-btn" aria-label="Cancel" onclick={() => leave('/')}>
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
 					<path d="M6 6l12 12M18 6L6 18" />
 				</svg>

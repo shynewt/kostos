@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { afterNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
+	import { leaveScreen } from '$lib/leave-screen';
 	import FormError from '$lib/components/FormError.svelte';
 	import MemberPicker from '$lib/components/MemberPicker.svelte';
 	import { parseProjectArchive, type ProjectArchive } from '$lib/io/projectArchive';
@@ -13,11 +14,9 @@
 	let youMemberId = $state<string | null>(null);
 
 	// Cancel returns to wherever the user came from (/new, or a legacy group's banner)
-	let arrivedByLink = false;
-	afterNavigate(({ type }) => { arrivedByLink = type !== 'enter'; });
+	const leave = leaveScreen();
 	function cancel() {
-		if (arrivedByLink) history.back();
-		else goto('/');
+		leave('/');
 	}
 
 	const canRestore = $derived(archive !== null && youMemberId !== null);
@@ -57,7 +56,7 @@
 		parseError = null;
 		try {
 			const roomId = await createGroup(archiveContents(archive), youMemberId);
-			await goto(`/p/${roomId}`);
+			await goto(`/p/${roomId}`, { replaceState: true });
 		} catch (error) {
 			parseError = error instanceof Error ? error.message : 'Could not save the group on this device';
 		} finally { restoring = false; }

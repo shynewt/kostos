@@ -17,7 +17,7 @@
 		const secret = parseInvite(value);
 		if (secret) {
 			status = 'matched';
-			goto(invitePath(secret));
+			goto(invitePath(secret), { replaceState: true });
 			return true;
 		}
 		return false;
