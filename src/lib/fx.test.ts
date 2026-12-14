@@ -63,4 +63,29 @@ describe('fetchRate', () => {
 		});
 		expect(await fetchRate('USD', 'EUR')).toBeNull();
 	});
+
+	it('falls back to the second source when the first fails', async () => {
+		const f = vi
+			.fn()
+			.mockResolvedValueOnce({ ok: false, json: async () => ({}) })
+			.mockResolvedValueOnce({
+				ok: true,
+				json: async () => ({ result: 'success', rates: { EUR: 0.91 } })
+			});
+		vi.stubGlobal('fetch', f);
+		expect(await fetchRate('USD', 'EUR')).toBe(0.91);
+		expect(f).toHaveBeenCalledTimes(2);
+		expect(f.mock.calls[0][0]).toContain('open.er-api.com');
+		expect(f.mock.calls[1][0]).not.toContain('open.er-api.com');
+	});
+
+	it('does not call the fallback when the first source answers', async () => {
+		const f = vi.fn(async () => ({
+			ok: true,
+			json: async () => ({ result: 'success', rates: { EUR: 0.92 } })
+		}));
+		vi.stubGlobal('fetch', f);
+		expect(await fetchRate('USD', 'EUR')).toBe(0.92);
+		expect(f).toHaveBeenCalledTimes(1);
+	});
 });

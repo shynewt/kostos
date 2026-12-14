@@ -153,7 +153,7 @@ Each group has a random 22-character key, and the invite link carries it after t
 - It does see the relay room ID, the access proof, when devices connect, their IP addresses and the size of each encrypted update.
 - Anyone who has ever had the invite link can read the group, including everything added later. Removing a member doesn't take away their key, so to lock someone out, export a backup and restore it as a new group with a new link.
 - You trust whoever serves the app's code. A malicious server could ship JavaScript that reads the key, as with any end-to-end encrypted web app, which is one reason to self-host.
-- Fetching exchange rates sends the currency code from your device to [open.er-api.com](https://open.er-api.com). Turn it off in the Group tab if you'd rather not.
+- Fetching exchange rates sends the currency code from your device to [open.er-api.com](https://open.er-api.com), and to allratestoday.com only if that request fails. Turn it off in the Group tab if you'd rather not.
 
 ### Sync
 
