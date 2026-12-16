@@ -390,3 +390,49 @@ describe('category and note', () => {
 		await expect.poll(() => page.getByRole('button', { name: 'Note: Paid at the door' }).count()).toBe(1);
 	});
 });
+
+describe('shares', () => {
+	const shareField = (name: string) => page.getByLabel(`Shares for ${name}`, { exact: true });
+	const percents = () => page.locator('.share-percent').allInnerTexts();
+
+	it('takes typed shares and shows each person’s percentage', async () => {
+		await openAddForm();
+		await amountInput().fill('100');
+		await page.getByRole('button', { name: /Shares/ }).click();
+		await expect.poll(percents).toEqual(['25%', '25%', '25%', '25%']);
+
+		await shareField('Alice').fill('99');
+		await page.getByRole('checkbox', { name: 'Remove Carol' }).click();
+		await page.getByRole('checkbox', { name: 'Remove Dan' }).click();
+		await expect.poll(percents).toEqual(['99%', '1%']);
+		expect(await page.locator('.member-sub .num').allInnerTexts()).toEqual(['€99.00', '€1.00']);
+
+		await page.getByRole('button', { name: 'Increase shares' }).first().click();
+		expect(await shareField('Alice').inputValue()).toBe('100');
+	});
+
+	it('keeps an emptied field, unticks a person given 0 and ignores anything but digits', async () => {
+		await openAddForm();
+		await amountInput().fill('30');
+		await page.getByRole('button', { name: /Shares/ }).click();
+		expect(await page.getByRole('button', { name: 'Decrease shares' }).first().isDisabled()).toBe(true);
+		expect(await page.locator('.sanity').innerText()).toContain('€7.50');
+
+		await shareField('Bob').fill('');
+		await shareField('Bob').blur();
+		expect(await shareField('Bob').inputValue()).toBe('1');
+
+		await shareField('Bob').fill('0');
+		await shareField('Bob').blur();
+		expect(await page.getByRole('checkbox', { name: 'Include Bob' }).count()).toBe(1);
+		await expect.poll(percents).toEqual(['33%', '33%', '33%']);
+		expect(await page.locator('.sanity').innerText()).toContain('€10.00');
+
+		await page.getByRole('checkbox', { name: 'Include Bob' }).click();
+		expect(await shareField('Bob').inputValue()).toBe('1');
+
+		await shareField('Carol').fill('1.5');
+		await shareField('Carol').blur();
+		expect(await shareField('Carol').inputValue()).toBe('1');
+	});
+});

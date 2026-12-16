@@ -24,7 +24,7 @@
 		onSetSplitMode: (mode: SplitMode) => void;
 		onToggleMember: (id: string) => void;
 		onSetInvolved: (ids: string[]) => void;
-		onStepShare: (id: string, delta: number) => void;
+		onSetShare: (id: string, shares: number) => void;
 		onUpdateAmount: (id: string, value: string) => void;
 		onAutoFillRest: () => void;
 		onFillSplitRow: (id: string) => void;
@@ -50,7 +50,7 @@
 		onSetSplitMode,
 		onToggleMember,
 		onSetInvolved,
-		onStepShare,
+		onSetShare,
 		onUpdateAmount,
 		onAutoFillRest,
 		onFillSplitRow,
@@ -58,6 +58,17 @@
 	}: Props = $props();
 
 	const involvedList = $derived(members.filter((m) => involved.has(m.id)));
+
+	// empty and zero wait for blur: zero unticks the person, and that shouldn't happen mid-typing
+	function typeShare(id: string, field: HTMLInputElement) {
+		if (!/^\d*$/.test(field.value)) field.value = String(shares[id] ?? 1);
+		else if (Number(field.value) > 0) onSetShare(id, Number(field.value));
+	}
+
+	function settleShare(id: string, field: HTMLInputElement) {
+		if (/^0+$/.test(field.value)) onSetShare(id, 0);
+		else field.value = String(shares[id] ?? 1);
+	}
 	const isEveryoneIn = $derived(involvedList.length === members.length);
 </script>
 
@@ -111,7 +122,7 @@
 				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 18L18 6" /><circle cx="7.5" cy="7.5" r="2" /><circle cx="16.5" cy="16.5" r="2" /></svg>
 				<span class="split-tab-label">Shares</span>
 			</span>
-			<span class="split-tab-sub">by weights</span>
+			<span class="split-tab-sub">by ratio</span>
 		</button>
 		<button
 			type="button"
@@ -152,6 +163,7 @@
 		{#each members as m (m.id)}
 			{@const isIn = involved.has(m.id)}
 			{@const portion = memberShares.get(m.id) ?? 0}
+			{@const memberShare = shares[m.id] ?? 0}
 			<div class="member-row" class:dim={!isIn} use:longPress={() => onSetInvolved([m.id])}>
 				<button
 					type="button"
@@ -167,18 +179,38 @@
 					{/if}
 				</button>
 				<Avatar member={m} size="sm" />
-				<span class="member-name">{m.name}{m.id === currentMemberId ? ' (you)' : ''}</span>
+				<div class="member-info">
+					<span class="member-line">
+						<span class="member-name">{m.name}</span>
+						{#if m.id === currentMemberId}<span class="you-tag">You</span>{/if}
+					</span>
+					{#if isIn && splitMode === 'shares'}
+						<span class="member-sub">
+							<span class="num">{formatAmount(portion, symbol, currency)}</span>
+							<span class="share-percent">{totalShares > 0 ? Math.round((memberShare / totalShares) * 100) : 0}%</span>
+						</span>
+					{/if}
+				</div>
 				{#if !isIn}
 					<span class="dim mono dash">—</span>
 				{:else if splitMode === 'even'}
 					<span class="num member-amount">{formatAmount(portion, symbol, currency)}</span>
 				{:else if splitMode === 'shares'}
-					<div class="row gap-6 shares-controls" data-no-hold>
-						<button type="button" class="step-btn" onclick={() => onStepShare(m.id, -1)} aria-label="Decrease shares">−</button>
-						<span class="num share-value">{shares[m.id] ?? 0}</span>
-						<button type="button" class="step-btn" onclick={() => onStepShare(m.id, 1)} aria-label="Increase shares">+</button>
+					<div class="stepper" data-no-hold>
+						<button type="button" class="step-btn" disabled={memberShare <= 1} onclick={() => onSetShare(m.id, memberShare - 1)} aria-label="Decrease shares">−</button>
+						<input
+							class="num share-value"
+							value={memberShare}
+							inputmode="numeric"
+							maxlength="3"
+							autocomplete="off"
+							aria-label="Shares for {m.name}"
+							onfocus={(e) => e.currentTarget.select()}
+							oninput={(e) => typeShare(m.id, e.currentTarget)}
+							onblur={(e) => settleShare(m.id, e.currentTarget)}
+						/>
+						<button type="button" class="step-btn" onclick={() => onSetShare(m.id, memberShare + 1)} aria-label="Increase shares">+</button>
 					</div>
-					<span class="num member-amount">{formatAmount(portion, symbol, currency)}</span>
 				{:else}
 					<div class="split-amount-wrap" data-no-hold>
 						<input
@@ -216,10 +248,10 @@
 					class:tone-owe={remaining !== 0}
 				>{formatAmount(remaining, symbol, currency)}</span>
 			</div>
-		{:else if splitMode === 'shares'}
+		{:else if splitMode === 'shares' && totalShares > 0}
 			<div class="row gap-6">
-				<span class="dim mono">SHARES</span>
-				<span class="num sanity-value">{totalShares}</span>
+				<span class="dim mono">{totalShares} {totalShares === 1 ? 'SHARE' : 'SHARES'} OF</span>
+				<span class="num sanity-value">{formatAmount(Math.trunc(amountCents / totalShares), symbol, currency)}</span>
 			</div>
 		{:else if involvedList.length > 0}
 			<div class="row gap-6">
@@ -390,15 +422,6 @@
 	}
 
 	/* holding a row picks only that person; the hold shouldn't also select their name */
-	.member-row {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		user-select: none;
-		-webkit-user-select: none;
-		-webkit-touch-callout: none;
-	}
-
 	.member-row input {
 		user-select: text;
 		-webkit-user-select: text;
@@ -423,13 +446,67 @@
 		border-color: var(--accent);
 	}
 
-	.member-name {
+	.member-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 44px;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+
+	.member-info {
 		flex: 1;
-		font-size: 13px;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.member-line {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.member-name {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 14px;
 		font-weight: 500;
 	}
 
 	.dim .member-name {
+		color: var(--ink-3);
+	}
+
+	.you-tag {
+		flex-shrink: 0;
+		padding: 1px 5px;
+		border: 1px solid var(--line-2);
+		border-radius: 5px;
+		font-family: var(--font-mono);
+		font-size: 9px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--ink-3);
+	}
+
+	.member-sub {
+		display: flex;
+		gap: 6px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--ink-2);
+	}
+
+	.share-percent {
+		font-family: var(--font-mono);
+		font-weight: 500;
 		color: var(--ink-3);
 	}
 
@@ -440,30 +517,79 @@
 		font-size: 13px;
 	}
 
-	.dash {
-		font-size: 11px;
+	/* one pill for − value +, the same width on every row so they line up at the right edge */
+	.stepper {
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: var(--bg);
+		transition: border-color 0.12s ease;
 	}
 
-	.shares-controls {
-		align-items: center;
+	.stepper:focus-within {
+		border-color: var(--accent);
 	}
 
 	.step-btn {
-		width: 28px;
-		height: 28px;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
 		border-radius: 999px;
-		border: 1px solid var(--line);
-		background: var(--bg-2);
+		background: transparent;
 		color: var(--ink);
+		font: inherit;
+		font-size: 18px;
+		font-weight: 600;
+		line-height: 1;
 		cursor: pointer;
-		font-size: 14px;
-		font-weight: 700;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.step-btn:active:not(:disabled) {
+		background: color-mix(in oklab, var(--ink) 8%, transparent);
+	}
+
+	.step-btn:disabled {
+		color: var(--ink-3);
+		opacity: 0.4;
+		cursor: default;
 	}
 
 	.share-value {
-		min-width: 22px;
-		text-align: center;
+		width: 34px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: 15px;
 		font-weight: 700;
+		text-align: center;
+	}
+
+	.share-value:focus {
+		outline: none;
+	}
+
+	@media (max-width: 359px) {
+		.member-row {
+			gap: 8px;
+		}
+
+		.step-btn {
+			width: 32px;
+		}
+
+		.share-value {
+			width: 30px;
+		}
+	}
+
+	.dash {
+		font-size: 11px;
 	}
 
 	.amount-input-sm {
@@ -486,5 +612,10 @@
 
 	.sanity-value {
 		font-weight: 600;
+	}
+
+	/* on a narrow phone the second figure wraps; it stays on the right, under its column */
+	.sanity > :last-child {
+		margin-left: auto;
 	}
 </style>

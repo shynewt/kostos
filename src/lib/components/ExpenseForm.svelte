@@ -541,10 +541,17 @@
 		if (next.has(id)) next.delete(id);
 		else next.add(id);
 		involved = next;
+		if (next.has(id) && (shares[id] ?? 0) <= 0) shares = { ...shares, [id]: 1 };
 	}
 
-	function stepShare(id: string, delta: number) {
-		shares = { ...shares, [id]: Math.max(0, (shares[id] ?? 0) + delta) };
+	/** Zero shares means leaving them out, so it unticks them rather than keeping a €0 row. */
+	function setShare(id: string, value: number) {
+		if (value > 0) {
+			shares = { ...shares, [id]: value };
+			return;
+		}
+		shares = { ...shares, [id]: 1 };
+		if (involved.has(id)) toggleMember(id);
 	}
 
 	function updateAmount(id: string, value: string) {
@@ -829,7 +836,7 @@
 				onSetSplitMode={(m) => (splitMode = m)}
 				onToggleMember={toggleMember}
 				onSetInvolved={(ids) => (involved = new Set(ids))}
-				onStepShare={stepShare}
+				onSetShare={setShare}
 				onUpdateAmount={updateAmount}
 				onAutoFillRest={autoFillRest}
 				onFillSplitRow={fillSplitRow}
