@@ -66,7 +66,7 @@ async function openAddForm(): Promise<void> {
 }
 
 const activeSplitTab = () => page.locator('.split-tab.on .split-tab-label');
-const shareValues = () => page.locator('.shares-controls .share-value');
+const shareValues = () => page.locator('.stepper .share-value').evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
 
 describe('group split default', () => {
 	it('starts even and the new expense form does too', async () => {
@@ -84,8 +84,8 @@ describe('group split default', () => {
 
 		await openAddForm();
 		await expect(activeSplitTab().textContent()).resolves.toBe('Shares');
-		await expect(shareValues().first().textContent()).resolves.toBe('3');
-		expect(await shareValues().allTextContents()).toContain('1');
+		expect((await shareValues())[0]).toBe('3');
+		expect(await shareValues()).toContain('1');
 
 		await page.locator('.split-tab', { hasText: 'Evenly' }).click();
 		await expect(activeSplitTab().textContent()).resolves.toBe('Evenly');
@@ -117,6 +117,6 @@ describe('group split default', () => {
 
 		await openAddForm();
 		await expect(activeSplitTab().textContent()).resolves.toBe('Shares');
-		await expect(shareValues().first().textContent()).resolves.toBe('3');
+		expect((await shareValues())[0]).toBe('3');
 	});
 });
