@@ -80,8 +80,29 @@
 		note: 'Note'
 	};
 
+	// phones bring their own date dialog, so the Date drawer would only be an extra step there
+	const usesNativeDatePicker =
+		typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+	let nativeDateInput = $state<HTMLInputElement>();
+
 	function toggle(panel: Panel) {
 		openPanel = openPanel === panel ? null : panel;
+	}
+
+	function openCell(panel: Panel) {
+		if (panel === 'date' && nativeDateInput && showNativePicker(nativeDateInput)) return;
+		toggle(panel);
+	}
+
+	function showNativePicker(input: HTMLInputElement): boolean {
+		if (typeof input.showPicker !== 'function') return false;
+		try {
+			input.showPicker();
+			return true;
+		} catch {
+			// refused, e.g. inside a cross-origin iframe; the drawer still works there
+			return false;
+		}
 	}
 
 	function close() {
@@ -97,7 +118,7 @@
 		class:open={openPanel === panel}
 		aria-haspopup="dialog"
 		aria-label={accessibleName}
-		onclick={() => toggle(panel)}
+		onclick={() => openCell(panel)}
 	>
 		<span class="cell-icon" aria-hidden="true">
 			{#if emoji}
@@ -153,6 +174,16 @@
 		{/if}
 		{#if trips.length > 0}
 			{@render cell('trip', 'Trip', trip?.name, trip?.emoji, trip ? `Trip: ${trip.name}` : 'Add a trip')}
+		{/if}
+		{#if usesNativeDatePicker}
+			<input
+				bind:this={nativeDateInput}
+				class="native-date"
+				type="date"
+				bind:value={dateStr}
+				tabindex="-1"
+				aria-hidden="true"
+			/>
 		{/if}
 	</div>
 
@@ -248,6 +279,7 @@
 	/* every detail keeps its own slot, so nothing scrolls out of view; slots size to their labels, so a
 	   long category or trip name shows whole while "Repeat" gives up a little room */
 	.detail-bar {
+		position: relative;
 		display: flex;
 		background: var(--bg-2);
 		border: 1px solid var(--line);
@@ -438,5 +470,19 @@
 		padding: 12px 14px;
 		font-family: var(--font-sans);
 		font-size: 15px;
+	}
+
+	/* invisible but still rendered (not display: none), so showPicker() works and iOS anchors its
+	   popover at the date slot, the first in the bar */
+	.native-date {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		border: 0;
+		opacity: 0;
+		pointer-events: none;
 	}
 </style>

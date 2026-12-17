@@ -5,7 +5,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium, type Browser, type Page, type Route } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type Page, type Route } from 'playwright';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const PORT = 18_741;
@@ -38,13 +38,16 @@ afterAll(async () => {
 	server?.kill();
 });
 
-// fresh context per test: no rate cache or demo data carried over
-beforeEach(async () => {
-	const context = await browser.newContext();
+async function openDemo(context: BrowserContext): Promise<void> {
 	page = await context.newPage();
 	await page.goto(`${BASE}/`);
 	await page.getByRole('button', { name: /live demo/ }).click();
 	await page.waitForURL(/\/p\/DEMO$/);
+}
+
+// fresh context per test: no rate cache or demo data carried over
+beforeEach(async () => {
+	await openDemo(await browser.newContext());
 });
 
 afterEach(async () => {
@@ -388,6 +391,49 @@ describe('category and note', () => {
 		await page.getByRole('dialog', { name: 'Note' }).getByRole('textbox').fill('Paid at the door');
 		await page.getByRole('button', { name: 'Done' }).click();
 		await expect.poll(() => page.getByRole('button', { name: 'Note: Paid at the door' }).count()).toBe(1);
+	});
+});
+
+describe('date', () => {
+	const dateChip = () => page.getByRole('button', { name: /^Date: / });
+	const dateSheet = () => page.getByRole('dialog', { name: 'Date' });
+
+	// headless Chromium draws no picker, so showPicker is swapped for one that records the call or refuses
+	async function openAddFormOnPhone(picker: 'opens' | 'refuses'): Promise<void> {
+		await page.context().close();
+		const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+		await context.addInitScript((refuses) => {
+			HTMLInputElement.prototype.showPicker = function () {
+				if (refuses) throw new DOMException('refused', 'NotAllowedError');
+				document.documentElement.dataset.pickerOpenedFor = this.type;
+			};
+		}, picker === 'refuses');
+		await openDemo(context);
+		await openAddForm();
+	}
+
+	it('keeps the Date drawer on desktop', async () => {
+		await openAddForm();
+		await dateChip().click();
+		await dateSheet().waitFor();
+		expect(await page.locator('.native-date').count()).toBe(0);
+	});
+
+	it('opens the phone’s own date picker straight from the chip', async () => {
+		await openAddFormOnPhone('opens');
+		await dateChip().tap();
+		expect(await page.evaluate(() => document.documentElement.dataset.pickerOpenedFor)).toBe('date');
+		expect(await dateSheet().count()).toBe(0);
+
+		const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+		await page.locator('.native-date').fill(yesterday);
+		await expect.poll(() => dateChip().getAttribute('aria-label')).toBe('Date: Yesterday');
+	});
+
+	it('falls back to the Date drawer when the phone refuses to show its picker', async () => {
+		await openAddFormOnPhone('refuses');
+		await dateChip().tap();
+		await dateSheet().waitFor();
 	});
 });
 
